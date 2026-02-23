@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AURA_EYE | AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #000; color: #fff; }
+        .bg-zinc-900 { background-color: #18181b; }
+    </style>
+</head>
+<body class="p-4 font-sans">
+    <div class="max-w-xl mx-auto space-y-6">
+        <header class="border-b-4 border-yellow-400 pb-4">
+            <h1 class="text-4xl font-black text-yellow-400">AURA_EYE</h1>
+            <p id="status" class="text-xs uppercase font-bold text-red-500">Connecting...</p>
+        </header>
+
+        <div class="relative rounded-3xl overflow-hidden border-2 border-zinc-800 shadow-2xl">
+            <video id="video" autoplay playsinline class="w-full bg-zinc-900 aspect-video object-cover"></video>
+        </div>
+
+        <div class="bg-zinc-900 p-8 rounded-3xl border border-zinc-800">
+            <h2 class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-2">AI Insight</h2>
+            <p id="ai-text" class="text-3xl font-bold text-yellow-400">System warming up...</p>
+        </div>
+
+        <button id="scanBtn" class="w-full bg-yellow-400 hover:bg-yellow-300 text-black py-8 rounded-3xl text-4xl font-black transition-transform active:scale-95">
+            SCAN SPACE
+        </button>
+        
+        <p class="text-center text-zinc-600 text-sm italic">Designed for T2 Cycle 5 Presentation</p>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const aiText = document.getElementById('ai-text');
+        const status = document.getElementById('status');
+        
+        // Auto-detect secure vs insecure WebSocket
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            .then(stream => { video.srcObject = stream; });
+
+        ws.onopen = () => { 
+            status.innerText = "Connected & Active"; 
+            status.classList.replace('text-red-500', 'text-green-500');
+        };
+
+        function capture() {
+            if (ws.readyState === WebSocket.OPEN) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 480;
+                canvas.height = 360;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                ws.send(canvas.toDataURL('image/jpeg', 0.5));
+            }
+        }
+
+        ws.onmessage = (e) => {
+            const data = JSON.parse(e.data);
+            aiText.innerText = data.text;
+            const audio = new Audio("data:audio/mp3;base64," + data.audio);
+            audio.play();
+        };
+
+        // Automatic scan every 4 seconds
+        setInterval(capture, 4000);
+        
+        document.getElementById('scanBtn').onclick = capture;
+        window.onkeydown = (e) => { if(e.code === 'Space') capture(); };
+    </script>
+</body>
+</html>
